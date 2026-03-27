@@ -1,0 +1,16 @@
+{
+  "name": "navmenu-project",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monorepo for navmenu-cli and its examples",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "scripts": {
+    "build": "pnpm --filter @kd1-labs/navmenu-cli run build",
+    "dev": "pnpm --filter @kd1-labs/navmenu-cli run dev",
+    "example": "pnpm --filter navmenu-cli-example-basic run start"
+  },
+  "license": "MIT"
+}

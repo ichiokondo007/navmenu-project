@@ -1,0 +1,82 @@
+{
+  "rootMenuId": "top",
+  "title": "Sample menu",
+  "banner": {
+    "type": "file",
+    "path": "./banner.txt"
+  },
+  "menus": {
+    "top": {
+      "label": "TOP",
+      "items": [
+        {
+          "label": "Docker メニューへ",
+          "description": "階層のサンプル",
+          "action": { "type": "menu", "menuId": "docker-menu" }
+        },
+        {
+          "label": "Help",
+          "action": { "type": "menu", "menuId": "help" }
+        },
+        {
+          "label": "テーブル表示",
+          "action": {
+            "type": "table",
+            "headers": ["Key", "Value"],
+            "rows": [
+              ["name", "navmenu-cli-example", "abc"],
+              ["mode", "JSON"]
+            ]
+          }
+        },
+        {
+          "label": "確認ダイアログ",
+          "action": {
+            "type": "confirm",
+            "message": "続行しますか？",
+            "onYes": {
+              "type": "command",
+              "mode": "once",
+              "cmd": "echo Yes が選ばれました",
+              "label": "Echo"
+            },
+            "onNo": {
+              "type": "command",
+              "mode": "once",
+              "cmd": "echo No が選ばれました",
+              "label": "Echo"
+            }
+          }
+        }
+      ]
+    },
+    "docker-menu": {
+      "label": "Docker",
+      "items": [
+        {
+          "label": "docker version（コマンド例）",
+          "action": {
+            "type": "command",
+            "mode": "once",
+            "cmd": "docker version",
+            "label": "docker version"
+          }
+        }
+      ]
+    },
+    "help": {
+      "label": "Help",
+      "items": [
+        {
+          "label": "about",
+          "action": {
+            "type": "command",
+            "mode": "once",
+            "cmd": "echo @kd1-labs/navmenu-cli basic example",
+            "label": "About"
+          }
+        }
+      ]
+    }
+  }
+}

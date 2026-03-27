@@ -1,0 +1,8 @@
+{
+  "name": "navmenu-cli-example-basic",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node ../../packages/navmenu-cli/dist/bin/navmenu.js ./navmenu.json"
+  }
+}
