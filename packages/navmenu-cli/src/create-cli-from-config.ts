@@ -7,16 +7,22 @@ import {
   type NavMenuConfig,
   parseNavMenuConfigJson,
 } from "./config/nav-menu-schema.js";
+import { defaultMessages, resolveMessagesForNavConfig, type Messages } from "./i18n/messages.js";
 import { runForeground, runSequential, runStep } from "./runner.js";
 import type { BannerConfig } from "./types.js";
 import type { BannerRenderer } from "./ui/banner-renderer.js";
-import { defaultBannerRenderer } from "./ui/banner-renderer.js";
+import { createDefaultBannerRenderer } from "./ui/banner-renderer.js";
+import { defaultColorPalette, mergeColorPalette } from "./ui/color.js";
+import {
+  resolveBannerColorToken,
+  resolvePartialColors,
+} from "./ui/color-resolve.js";
 import { createLogger } from "./ui/logger.js";
 import { SELECT_PAGE_SIZE, SELECT_THEME } from "./ui/prompt-config.js";
-import { waitForEnter } from "./ui/pause.js";
+import { waitForEnter, type WaitForEnterStyle } from "./ui/pause.js";
 import { showScreen } from "./ui/screen.js";
 import { printTable } from "./ui/table.js";
-import { defaultTheme, type ThemeProvider } from "./ui/theme.js";
+import { createThemeFromPalette, type ThemeProvider } from "./ui/theme.js";
 
 const CHOICE_BACK = "__back__";
 const CHOICE_TOP = "__top__";
@@ -26,6 +32,12 @@ export interface CreateCliFromNavConfigOptions {
   theme?: ThemeProvider;
   bannerRenderer?: BannerRenderer;
   resolvedBanner?: BannerConfig;
+  messages?: Messages;
+}
+
+interface CliRunContext {
+  messages: Messages;
+  pauseStyle: WaitForEnterStyle;
 }
 
 function buildBreadcrumb(
@@ -41,6 +53,7 @@ async function dispatchAction(
   action: NavMenuAction,
   stack: string[],
   _config: NavMenuConfig,
+  ctx: CliRunContext,
 ): Promise<void> {
   switch (action.type) {
     case "menu":
@@ -51,31 +64,33 @@ async function dispatchAction(
       if (action.mode === "once") {
         runStep({ label: action.label ?? action.cmd, cmd: action.cmd });
       } else if (action.mode === "sequential") {
-        runSequential(action.steps);
+        runSequential(action.steps, { messages: ctx.messages });
       } else {
-        await runForeground({
-          label: action.label ?? action.cmd,
-          cmd: action.cmd,
-        });
+        await runForeground(
+          {
+            label: action.label ?? action.cmd,
+            cmd: action.cmd,
+          },
+          { messages: ctx.messages },
+        );
       }
-      await waitForEnter();
+      await waitForEnter(ctx.messages.pressEnterToReturn, ctx.pauseStyle);
       return;
     }
 
     case "table":
       printTable(action.headers, action.rows);
-      await waitForEnter();
+      await waitForEnter(ctx.messages.pressEnterToReturn, ctx.pauseStyle);
       return;
 
     case "confirm": {
       const ok = await confirm({ message: action.message });
       const next = ok ? action.onYes : action.onNo;
       if (next) {
-        await dispatchAction(next, stack, _config);
+        await dispatchAction(next, stack, _config, ctx);
       }
       return;
     }
-
   }
 }
 
@@ -87,21 +102,43 @@ export async function createCliFromNavConfig(
   options: CreateCliFromNavConfigOptions = {},
 ): Promise<void> {
   assertNavMenuRefs(config);
-  const theme = options.theme ?? defaultTheme;
-  const bannerRenderer = options.bannerRenderer ?? defaultBannerRenderer;
+
+  const resolvedColors = resolvePartialColors(config.colors);
+
+  const mergedPalette = options.theme
+    ? defaultColorPalette
+    : mergeColorPalette(resolvedColors);
+
+  const theme =
+    options.theme ?? createThemeFromPalette(mergeColorPalette(resolvedColors));
+
+  const bannerRenderer =
+    options.bannerRenderer ??
+    createDefaultBannerRenderer(mergedPalette);
+
+  const messages =
+    options.messages ??
+    resolveMessagesForNavConfig(config.locale, config.messageOverrides);
+
   const log = createLogger(theme);
+  const pauseStyle: WaitForEnterStyle = {
+    muted: theme.palette.muted ?? mergedPalette.gray,
+    reset: theme.palette.reset,
+  };
+  const ctx: CliRunContext = { messages, pauseStyle };
 
   const labels = {
-    back: config.labels?.back ?? "◀ 戻る",
-    top: config.labels?.top ?? "⏫ TOPへ",
-    exit: config.labels?.exit ?? "❌ 終了",
+    back: config.labels?.back ?? messages.back,
+    top: config.labels?.top ?? messages.top,
+    exit: config.labels?.exit ?? messages.exit,
   };
 
   const stack: string[] = [config.rootMenuId];
   const screenBase = {
     banner: options.resolvedBanner ?? config.banner,
-    bannerColor: config.bannerColor,
+    bannerColor: resolveBannerColorToken(config.bannerColor, mergedPalette),
     bannerRenderer,
+    screen: config.screen,
   };
 
   while (true) {
@@ -179,10 +216,10 @@ export async function createCliFromNavConfig(
       const item = menu.items[idx];
       if (item) {
         try {
-          await dispatchAction(item.action, stack, config);
+          await dispatchAction(item.action, stack, config, ctx);
         } catch {
-          log.error("\n⚠ エラーが発生しました。\n");
-          await waitForEnter();
+          log.error(messages.errorOccurred);
+          await waitForEnter(messages.pressEnterToReturn, pauseStyle);
         }
       }
     }

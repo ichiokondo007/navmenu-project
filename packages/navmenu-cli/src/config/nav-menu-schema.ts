@@ -91,10 +91,42 @@ const menuNodeSchema = z.object({
   items: z.array(menuItemSchema),
 });
 
+const navScreenSchema = z.object({
+  border: z.string().optional(),
+  titleTemplate: z.string().optional(),
+});
+
+const navColorsSchema = z.object({
+  blue: z.string().optional(),
+  cyan: z.string().optional(),
+  orange: z.string().optional(),
+  green: z.string().optional(),
+  red: z.string().optional(),
+  gray: z.string().optional(),
+  reset: z.string().optional(),
+});
+
+export const messageOverridesSchema = z.object({
+  stepsCompleted: z.string().optional(),
+  ctrlCToStop: z.string().optional(),
+  back: z.string().optional(),
+  top: z.string().optional(),
+  exit: z.string().optional(),
+  errorOccurred: z.string().optional(),
+  errorReturnToTop: z.string().optional(),
+  pressEnterToReturn: z.string().optional(),
+});
+
+export type NavMenuMessageOverrides = z.infer<typeof messageOverridesSchema>;
+
 export const navMenuConfigSchema = z.object({
   rootMenuId: z.string(),
   menus: z.record(z.string(), menuNodeSchema),
   title: z.string().optional(),
+  screen: navScreenSchema.optional(),
+  colors: navColorsSchema.optional(),
+  locale: z.enum(["ja", "en"]).optional(),
+  messageOverrides: messageOverridesSchema.optional(),
   banner: z
     .union([
       z.string(),

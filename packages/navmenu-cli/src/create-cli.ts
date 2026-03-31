@@ -1,12 +1,18 @@
 import { select } from "@inquirer/prompts";
+import { defaultMessages, type Messages } from "./i18n/messages.js";
 import type { CliConfig, MenuDefinition } from "./types.js";
+import { createDefaultBannerRenderer } from "./ui/banner-renderer.js";
+import { defaultColorPalette, mergeColorPalette } from "./ui/color.js";
+import {
+  resolveBannerColorToken,
+  resolvePartialColors,
+} from "./ui/color-resolve.js";
 import { createLogger } from "./ui/logger.js";
 import { SELECT_PAGE_SIZE, SELECT_THEME } from "./ui/prompt-config.js";
 import { showScreen } from "./ui/screen.js";
-import { defaultBannerRenderer } from "./ui/banner-renderer.js";
-import { defaultTheme } from "./ui/theme.js";
+import { createThemeFromPartialColors } from "./ui/theme.js";
 
-function buildChoices(menus: MenuDefinition[]) {
+function buildChoices(menus: MenuDefinition[], messages: Messages) {
   const menuChoices = menus.map((m) => ({
     name: m.name,
     value: m.value,
@@ -15,7 +21,7 @@ function buildChoices(menus: MenuDefinition[]) {
 
   return [
     ...menuChoices,
-    { name: "❌ Exit(終了)", value: "__exit__" },
+    { name: messages.exit, value: "__exit__" },
   ];
 }
 
@@ -39,17 +45,38 @@ export async function createCli(config: CliConfig): Promise<void> {
     title = "Main Menu",
     banner,
     bannerColor,
-    theme = defaultTheme,
-    bannerRenderer = defaultBannerRenderer,
+    screen,
+    colors,
+    theme: themeOption,
+    bannerRenderer: bannerRendererOption,
+    messages = defaultMessages,
   } = config;
+
+  const resolvedColors = resolvePartialColors(colors);
+
+  const mergedPalette = themeOption
+    ? defaultColorPalette
+    : mergeColorPalette(resolvedColors);
+
+  const theme = themeOption ?? createThemeFromPartialColors(resolvedColors);
+
+  const bannerRenderer =
+    bannerRendererOption ??
+    createDefaultBannerRenderer(mergedPalette);
+
   const log = createLogger(theme);
-  const choices = buildChoices(menus);
+  const choices = buildChoices(menus, messages);
   const handlerMap = new Map<string, MenuDefinition["handler"]>();
   for (const m of menus) {
     handlerMap.set(m.value, m.handler);
   }
 
-  const screenOptions = { banner, bannerColor, bannerRenderer };
+  const screenOptions = {
+    banner,
+    bannerColor: resolveBannerColorToken(bannerColor, mergedPalette),
+    bannerRenderer,
+    screen,
+  };
   showScreen(title, screenOptions);
 
   while (true) {
@@ -76,7 +103,7 @@ export async function createCli(config: CliConfig): Promise<void> {
       try {
         await handler();
       } catch {
-        log.error("\n⚠ エラーが発生しました。TOPメニューに戻ります。\n");
+        log.error(messages.errorReturnToTop);
       }
     }
 

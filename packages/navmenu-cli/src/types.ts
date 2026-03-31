@@ -1,5 +1,13 @@
+import type { Messages } from "./i18n/messages.js";
+import type { ColorPalette } from "./ui/color.js";
 import type { BannerRenderer } from "./ui/banner-renderer.js";
 import type { ThemeProvider } from "./ui/theme.js";
+
+/** Optional screen header below the banner (`border` empty string skips rule lines). */
+export interface CliScreenLayout {
+  border?: string;
+  titleTemplate?: string;
+}
 
 export interface Step {
   label: string;
@@ -44,8 +52,16 @@ export interface CliConfig {
   menus: MenuDefinition[];
   /** Banner color (ANSI escape code). Defaults to blue. */
   bannerColor?: string;
+  /** Optional screen border / title template (`{title}`). */
+  screen?: CliScreenLayout;
+  /**
+   * Partial ANSI palette (merged with defaults). Ignored if `theme` is set.
+   */
+  colors?: Partial<ColorPalette>;
   /** Optional theme for logs / breadcrumb (JSON CLI uses this too). */
   theme?: ThemeProvider;
   /** Optional banner renderer (DI for tests or custom art). */
   bannerRenderer?: BannerRenderer;
+  /** Optional i18n messages (defaults to Japanese). */
+  messages?: Messages;
 }

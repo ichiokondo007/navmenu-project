@@ -1,10 +1,16 @@
 {
   "rootMenuId": "top",
   "title": "Sample menu",
+  "bannerColor": "orange",
   "banner": {
     "type": "file",
     "path": "./banner.txt"
   },
+  "screen": {
+    "border": "=======================================================",
+    "titleTemplate": ">> {title}"
+  },
+  "locale": "en",
   "menus": {
     "top": {
       "label": "TOP",
@@ -24,7 +30,7 @@
             "type": "table",
             "headers": ["Key", "Value"],
             "rows": [
-              ["name", "navmenu-cli-example", "abc"],
+              ["name", "navmenu-cli-example"],
               ["mode", "JSON"]
             ]
           }

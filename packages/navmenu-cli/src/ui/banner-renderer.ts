@@ -1,4 +1,5 @@
 import type { BannerConfig } from "../types.js";
+import { defaultColorPalette, type ColorPalette } from "./color.js";
 import { printBanner } from "./banner.js";
 
 /**
@@ -11,8 +12,15 @@ export interface BannerRenderer {
   ): void;
 }
 
-export const defaultBannerRenderer: BannerRenderer = {
-  print(banner, bannerColor): void {
-    printBanner(banner, bannerColor);
-  },
-};
+export function createDefaultBannerRenderer(
+  colorPalette: ColorPalette = defaultColorPalette,
+): BannerRenderer {
+  return {
+    print(banner, bannerColor): void {
+      printBanner(banner, bannerColor, colorPalette);
+    },
+  };
+}
+
+export const defaultBannerRenderer: BannerRenderer =
+  createDefaultBannerRenderer();

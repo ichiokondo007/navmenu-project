@@ -1,8 +1,19 @@
-import { color } from "./color.js";
+import { defaultMessages } from "../i18n/messages.js";
+import { defaultColorPalette } from "./color.js";
 
-export function waitForEnter(message = "Enter で戻る..."): Promise<void> {
+export interface WaitForEnterStyle {
+  muted: string;
+  reset: string;
+}
+
+export function waitForEnter(
+  message = defaultMessages.pressEnterToReturn,
+  style?: WaitForEnterStyle,
+): Promise<void> {
+  const muted = style?.muted ?? defaultColorPalette.gray;
+  const reset = style?.reset ?? defaultColorPalette.reset;
   return new Promise((resolve) => {
-    process.stdout.write(`${color.gray}  ${message}${color.reset}`);
+    process.stdout.write(`${muted}  ${message}${reset}`);
 
     const onData = () => {
       process.stdin.removeListener("data", onData);

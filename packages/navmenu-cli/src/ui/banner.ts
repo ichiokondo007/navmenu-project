@@ -1,6 +1,6 @@
 import figlet from "figlet";
 import type { BannerConfig } from "../types.js";
-import { color } from "./color.js";
+import { defaultColorPalette, type ColorPalette } from "./color.js";
 
 const DEFAULT_BANNER = `
 +-------------------------------------------------------------------+
@@ -23,6 +23,7 @@ const DEFAULT_BANNER = `
 export function printBanner(
   banner?: BannerConfig | (() => void),
   bannerColor?: string,
+  colorPalette: ColorPalette = defaultColorPalette,
 ): void {
   if (typeof banner === "function") {
     banner();
@@ -37,6 +38,6 @@ export function printBanner(
   } else if (banner?.type === "file") {
     text = banner.content ?? DEFAULT_BANNER;
   }
-  const colorCode = bannerColor ?? color.blue;
-  console.log(`${colorCode}${text}${color.reset}`);
+  const colorCode = bannerColor ?? colorPalette.blue;
+  console.log(`${colorCode}${text}${colorPalette.reset}`);
 }
